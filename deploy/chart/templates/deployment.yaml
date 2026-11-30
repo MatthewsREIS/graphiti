@@ -4,6 +4,10 @@ metadata:
   name: {{ include "graphiti-mcp.name" . }}
   labels:
     {{- include "graphiti-mcp.labels" . | nindent 4 }}
+  {{- if .Values.externalSecret.enabled }}
+  annotations:
+    secret.reloader.stakater.com/reload: {{ include "graphiti-mcp.secretName" . }}
+  {{- end }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -13,12 +17,16 @@ spec:
     metadata:
       labels:
         {{- include "graphiti-mcp.labels" . | nindent 8 }}
+      {{- if or (not .Values.externalSecret.enabled) .Values.podAnnotations }}
       annotations:
+        {{- if not .Values.externalSecret.enabled }}
         # Roll the pod when the Secret changes
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+      {{- end }}
     spec:
       securityContext:
         runAsNonRoot: true
@@ -53,7 +61,7 @@ spec:
             - { name: HOME, value: /tmp }
           envFrom:
             - secretRef:
-                name: {{ include "graphiti-mcp.name" . }}
+                name: {{ include "graphiti-mcp.secretName" . }}
           readinessProbe:
             httpGet: { path: /health, port: http }
             initialDelaySeconds: 15
