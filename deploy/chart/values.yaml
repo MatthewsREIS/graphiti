@@ -28,6 +28,22 @@ secrets:
   bedrockApiKey: ""
   neo4jPassword: ""
 
+# Reads the same keys from Secrets Manager into the Secret graphiti-mcp-es; secrets.* must then be empty.
+externalSecret:
+  enabled: false
+  refreshInterval: 1h
+  storeRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  # Default remote key for every property; remoteKeys overrides it per key (a full ARN for a
+  # cross-account secret), and remoteKey may stay empty when every key has one.
+  remoteKey: ""
+  remoteKeys: {}
+  # Secrets Manager property for each key of the Secret.
+  properties:
+    AWS_BEARER_TOKEN_BEDROCK: bedrockApiKey
+    NEO4J_PASSWORD: neo4jPassword
+
 service:
   port: 8000
 
